@@ -1,0 +1,41 @@
+## Product-specific anti-patterns
+
+- Do not log or print chat message body content (`채팅 기록`.description) to any console, server log, or analytics pipeline.
+- Do not expose a user's `user_id` or matched partner's `user_id` in client-side URLs or query strings (use opaque session tokens instead).
+- Do not surface another user's age or age-range value outside of the matching algorithm result — do not display raw birth year or exact age in chat UI or match cards.
+- Do not allow a user to skip the food-preference survey (`/screen-674849`) and access the matching or chat screens directly by manipulating routes.
+- Do not store free-text food preference answers without sanitising for XSS before writing to Firestore (`음식 취향` entity).
+- Do not auto-match a user before the survey wizard (`/screen-756aa8`) reaches its final confirmation step — do not trigger matching on partial wizard state.
+- Do not render ad units (`monetization.model = "ads"`) inside the chat thread view (`/screen-674849-2`) where message content is visible; place ads only in lobby/list screens.
+- Do not cache or persist another user's survey answers (food preferences, age) on the local device beyond the active session.
+- Do not allow a user to re-submit the onboarding survey more than once per session without explicit "re-take survey" intent — do not silently overwrite existing `음식 취향` records.
+- Do not implement a "browse all users" endpoint or screen; users must only see profiles surfaced through the matching algorithm (`매칭 기준` entity).
+- Do not send push notifications or Twilio messages containing the full chat message body — use generic "You have a new message" copy only.
+- Do not hard-code Naver Maps API keys or Twilio credentials anywhere in source; reference via Firebase environment config exclusively.
+- Do not implement payment flows — `monetization.needs_payment` is `false`; reject any request to add a paywall or in-app purchase.
+- Do not add OAuth providers (Google, Kakao, etc.) — only `email` auth is declared; do not silently wire up additional providers.
+
+## Universal guardrails
+
+- Do not invent features, screens, or API endpoints not present in `docs/PRD.md` or the feature list above.
+- Do not silently alter the folder/module structure declared in `01-architecture.mdc`.
+- Do not introduce a new npm/pub dependency without updating PRD §10 (Tech Stack) in the same commit.
+- Do not mix Korean into source code identifiers, code comments, or generated documentation — Korean strings are permitted only as quoted user-facing UI copy (e.g., `"취향 매칭하기"`).
+- Do not deploy to production Firebase hosting or connect a live domain without an explicit, confirmed request from the project owner.
+- Do not disable or bypass Firestore security rules during development and leave them disabled.
+- Do not use `any` TypeScript type in newly written files; always type Firestore document shapes against the declared entities.
+- Do not commit `.env` files or any file containing real credentials to version control.
+- Do not generate or run database migrations / Firestore bulk-writes against the production project without a dry-run confirmation step.
+- Do not invent acceptance criteria or KPI targets not listed in the profile — do not assert "80% completion rate" as a design constraint beyond what is already declared.
+
+## Secrets & PII
+
+- Do not hard-code any API key, Firebase service-account JSON, Twilio Auth Token, or Naver Maps client secret in source files — reference via `process.env.*` or Firebase Functions config only.
+- Do not log, print, or include in error messages: user email addresses, plain-text passwords, age values, or chat message content.
+- Do not store user age as a raw birth date in Firestore if only an age-range is needed for matching — collect the minimum necessary PII.
+- Do not transmit survey answers (food preferences, age) to any third-party analytics or ad network — `analytics_tracking` is `false`.
+- Do not include PII (email, age, matched user identity) in ad-targeting parameters passed to the ads integration.
+- Do not expose Firestore document IDs that encode user identity in client-visible URLs or API responses.
+- Do not write chat message content to any external logging service (e.g., Firebase Crashlytics breadcrumbs, Sentry message fields).
+
+<!-- TBD: specific ad network SDK name not provided — add network-specific PII rules once ad provider is confirmed -->

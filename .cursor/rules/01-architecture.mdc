@@ -1,0 +1,135 @@
+## Folder tree (recommended)
+
+```text
+밥친구/                                  # monorepo root
+├── apps/
+│   └── mobile/                          # React Native app (Expo)
+│       ├── app/                         # Expo Router file-based navigation
+│       │   ├── _layout.tsx              # Root layout + auth gate
+│       │   ├── index.tsx                # Entry → redirects to survey or home
+│       │   ├── survey/
+│       │   │   ├── _layout.tsx
+│       │   │   ├── screen-756aa8.tsx    # Step wizard: age + profile (단계별 위저드형)
+│       │   │   ├── screen-674849.tsx    # Food preference cards (설문 카드형)
+│       │   │   └── screen-674849-2.tsx  # Full survey + chat entry layout
+│       │   ├── matching/
+│       │   │   ├── _layout.tsx
+│       │   │   └── index.tsx            # Match list / find dining partner
+│       │   └── chat/
+│       │       ├── _layout.tsx
+│       │       ├── index.tsx            # Chat room list
+│       │       └── [roomId].tsx         # Individual DM room (KakaoTalk-style)
+│       ├── components/
+│       │   ├── survey/
+│       │   │   ├── SurveyCard.tsx       # Swipeable food card
+│       │   │   ├── WizardStep.tsx       # Step indicator + nav
+│       │   │   └── AgeSlider.tsx        # Age input widget
+│       │   ├── matching/
+│       │   │   ├── MatchCard.tsx
+│       │   │   └── MatchFilter.tsx
+│       │   ├── chat/
+│       │   │   ├── MessageBubble.tsx
+│       │   │   ├── ChatInput.tsx
+│       │   │   └── ChatRoomItem.tsx
+│       │   └── ui/                      # Shared primitives (Button, Avatar, …)
+│       ├── hooks/
+│       │   ├── useSurvey.ts
+│       │   ├── useMatching.ts
+│       │   └── useChat.ts
+│       ├── services/
+│       │   ├── firebase.ts              # Firebase app init + exports
+│       │   ├── surveyService.ts         # Firestore CRUD for 음식 취향
+│       │   ├── matchingService.ts       # Firestore CRUD for 매칭 기준
+│       │   └── chatService.ts           # Firestore realtime for 채팅 기록
+│       ├── store/                       # Zustand slices
+│       │   ├── surveyStore.ts
+│       │   ├── matchingStore.ts
+│       │   └── chatStore.ts
+│       ├── types/
+│       │   ├── foodPreference.ts        # 음식 취향 entity type
+│       │   ├── matchCriteria.ts         # 매칭 기준 entity type
+│       │   └── chatRecord.ts            # 채팅 기록 entity type
+│       ├── constants/
+│       │   └── foodCategories.ts        # Static food tag list
+│       └── assets/
+│           └── images/
+├── functions/                           # Firebase Cloud Functions (Node 20)
+│   ├── src/
+│   │   ├── index.ts                     # Function exports entry
+│   │   ├── auth/
+│   │   │   └── onUserCreate.ts          # Trigger: init user doc on signup
+│   │   ├── matching/
+│   │   │   ├── computeMatch.ts          # Matching algorithm (food + age score)
+│   │   │   └── matchTrigger.ts          # Firestore trigger: survey complete
+│   │   ├── chat/
+│   │   │   └── sendMessage.ts           # Callable: write to 채팅 기록
+│   │   └── ads/
+│   │       └── adEvent.ts               # Log ad impression / click
+│   ├── package.json
+│   └── tsconfig.json
+├── firestore.rules                      # Security rules
+├── firestore.indexes.json
+├── firebase.json
+└── package.json                         # Workspace root
+```
+
+---
+
+## Module boundaries
+
+- **`app/`** — Navigation and screen composition only. No business logic, no direct Firestore calls.
+- **`components/`** — Pure presentational. Receive props; emit callbacks. No store imports.
+- **`hooks/`** — Bridge between store/services and components. One hook per domain.
+- **`services/`** — All Firestore and Firebase SDK calls live here. Never imported by components directly.
+- **`store/`** — Zustand slices. May call `services/` actions. No UI imports.
+- **`types/`** — Shared TypeScript interfaces. No runtime code.
+- **`functions/src/`** — Backend only. Never import from `apps/mobile`.
+- Cross-module imports must follow the direction: `app → hooks → store → services → firebase`.
+- Circular imports are forbidden. Enforce with ESLint `import/no-cycle`.
+
+---
+
+## Data flow (ascii)
+
+```text
+User Interaction
+      │
+      ▼
+  Screen (app/)
+      │  calls
+      ▼
+  Custom Hook (hooks/)
+      │  reads/writes
+      ├──────────────────────────────────────┐
+      ▼                                      ▼
+  Zustand Store (store/)           Service Layer (services/)
+      │  subscribes                          │  Firestore SDK
+      │                                      ▼
+      │                             Firestore Collections
+      │                             ┌─────────────────────┐
+      │                             │ /users/{uid}         │
+      │                             │ /foodPreferences/{id}│  ← 음식 취향
+      │                             │ /matchCriteria/{id}  │  ← 매칭 기준
+      │                             │ /chatRooms/{roomId}  │
+      │                             │   /messages/{msgId}  │  ← 채팅 기록
+      │                             └─────────────────────┘
+      │                                      │
+      │                             Firebase Functions
+      │                             ┌─────────────────────┐
+      │                             │ matchTrigger         │  survey complete
+      │                             │ computeMatch         │  scoring algorithm
+      │                             │ sendMessage          │  callable
+      │                             │ onUserCreate         │  auth trigger
+      │                             └─────────────────────┘
+      │
+      ▼
+  UI re-render (Zustand selector → component prop)
+```
+
+---
+
+## Naming conventions
+
+### Files & folders
+- Screens: `PascalCase` for component files (`SurveyCard.tsx`), `kebab-case` for route segments (`screen-674849.tsx`).
+- Hooks: `use` prefix, camelCase (`useSurvey.ts`).

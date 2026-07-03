@@ -1,0 +1,81 @@
+## Stack at a glance
+
+| Layer | Choice | Conservative version pin hint |
+|---|---|---|
+| Frontend | React Native | `react-native@0.73.x` |
+| UI components | <!-- TBD: no component library specified --> | <!-- TBD --> |
+| State management | <!-- TBD: not specified --> | <!-- TBD --> |
+| Backend | Firebase Functions (Node.js) | `firebase-functions@4.x`, Node 18 LTS |
+| Database | Firestore | Firebase JS SDK `10.x` |
+| Auth | Firebase Auth (email) | bundled with Firebase SDK `10.x` |
+| Real-time chat | Firestore listeners + Twilio (MCP) | `twilio@4.x` |
+| Maps | 네이버 지도 (Naver Maps) MCP | `@mj-studio/react-native-naver-map@1.x` |
+| Ads | <!-- TBD: ad network not specified --> | <!-- TBD --> |
+| Deployment | Firebase App Distribution + Firebase Functions | `firebase-tools@13.x` |
+
+---
+
+## Key libraries per layer
+
+**React Native app (`package.json`)**
+- `react-native@0.73.x` — core framework
+- `@react-navigation/native` + `@react-navigation/stack` — wizard & screen routing
+- `firebase@10.x` — Firestore, Auth, Functions client SDK
+- `@mj-studio/react-native-naver-map` — Naver Maps integration
+- `react-native-gifted-chat` — Instagram/KakaoTalk-style chat UI
+- <!-- TBD: ad SDK — ad network not chosen -->
+
+**Firebase Functions (`functions/package.json`)**
+- `firebase-admin@12.x` — Firestore admin access
+- `firebase-functions@4.x` — Cloud Functions runtime
+- `twilio@4.x` — Twilio chat / messaging MCP integration
+
+**Shared / tooling**
+- `typescript@5.x` — type safety across app and functions
+- `eslint` + `prettier` — code style
+- `jest@29.x` + `@testing-library/react-native` — unit & component tests
+
+---
+
+## Test stack
+
+| Scope | Tool | Notes |
+|---|---|---|
+| Unit (logic, matching algorithm) | `jest@29.x` | Run in Node; no device needed |
+| Component / UI | `@testing-library/react-native` | Render survey wizard cards, chat bubbles |
+| Functions integration | `firebase-functions-test@3.x` | Offline emulator mode |
+| E2E | <!-- TBD: Detox or Maestro not yet chosen --> | <!-- TBD --> |
+| Acceptance gate | Manual checklist | Survey completion rate ≥ 80 % per `acceptance[manual-1]` |
+
+---
+
+## CI sketch
+
+1. **Install** — `npm ci` in repo root and in `functions/` directory.
+2. **Lint** — run `eslint src/ functions/src/` and fail on any error.
+3. **Type-check** — run `tsc --noEmit` for both app and functions workspaces.
+4. **Unit tests** — run `jest --coverage` and enforce ≥ 80 % line coverage on matching logic.
+5. **Functions emulator tests** — start Firebase emulator suite, run `firebase-functions-test` integration suite, then tear down.
+6. **Build** — run `react-native bundle` (Android + iOS) to verify no bundler errors.
+7. **Distribute** — on `main` branch only, upload `.apk` / `.ipa` to Firebase App Distribution via `firebase appdistribution:distribute`.
+8. **Deploy functions** — on `main` branch only, run `firebase deploy --only functions`.
+
+---
+
+## Env var matrix
+
+| Var | Scope | Example |
+|---|---|---|
+| `FIREBASE_API_KEY` | App (client) | `AIzaSy...` |
+| `FIREBASE_AUTH_DOMAIN` | App (client) | `my-app.firebaseapp.com` |
+| `FIREBASE_PROJECT_ID` | App + Functions | `my-app-prod` |
+| `FIREBASE_STORAGE_BUCKET` | App (client) | `my-app.appspot.com` |
+| `FIREBASE_MESSAGING_SENDER_ID` | App (client) | `123456789` |
+| `FIREBASE_APP_ID` | App (client) | `1:123:android:abc` |
+| `TWILIO_ACCOUNT_SID` | Functions only | `ACxxxxxxxxxxxxxxxx` |
+| `TWILIO_AUTH_TOKEN` | Functions only | `xxxxxxxxxxxxxxxx` |
+| `TWILIO_SERVICE_SID` | Functions only | `ISxxxxxxxxxxxxxxxx` |
+| `NAVER_MAP_CLIENT_ID` | App (client) | `xxxxxxxxxxxxxx` |
+| `NAVER_MAP_CLIENT_SECRET` | Functions only | `xxxxxxxxxxxx` |
+| `AD_NETWORK_APP_ID` | App (client) | <!-- TBD: ad network not chosen --> |
+| `FIREBASE_APP_DISTRIBUTION_TOKEN` | CI only | `1//xxxxxxxxxx` |

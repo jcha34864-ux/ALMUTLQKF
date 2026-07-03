@@ -1,0 +1,44 @@
+## Mission
+- Build a mobile web app that matches solo diners ("혼밥러") with strangers who share similar food preferences.
+- Guide every new user through a food-preference survey before unlocking match and chat features.
+- Reduce the friction and loneliness of eating alone by connecting people around shared taste.
+
+## North-star metric
+- Survey completion rate ≥ 80 % (defined in acceptance criteria `manual-1`).
+- <!-- TBD: post-match meal meetup conversion rate not yet defined -->
+
+## Killer differentiator
+- **Taste-first matching**: users are paired by food preference similarity *and* age group — not by location or social graph.
+- **Zero cold-start friction**: the onboarding survey (card-style UI at `/screen-674849`) doubles as the matching profile — no separate profile setup step.
+- **Familiar chat UX**: messaging follows Instagram DM / KakaoTalk conventions so users need zero learning curve.
+
+## Primary personas
+
+| Persona | Description | Pain point |
+|---|---|---|
+| 혼밥러 ("Solo Diner") | Person who regularly eats alone and dislikes it | No easy way to find a compatible dining companion on short notice |
+| 음식 취향 탐색자 ("Taste Explorer") | Person who wants to try new restaurants with someone who shares their palate | Generic friend groups don't share niche food preferences |
+
+## Top user journeys
+
+1. **Onboarding → Survey → Match**
+   - User opens app → lands on food-preference survey (`/screen-674849`, card-style wizard).
+   - Completes age + food-preference questions (`/screen-756aa8`, step-by-step wizard).
+   - System stores `음식 취향` and `매칭 기준` entities in Firestore.
+   - User is shown "취향 매칭하기" ("Find a Match") and "채팅 목록" ("Chat List") buttons.
+
+2. **Match Discovery**
+   - User taps "취향 매칭하기" → system surfaces candidates with overlapping food tags and similar age band.
+   - User reviews candidate card → initiates chat.
+
+3. **In-app Chat**
+   - User opens `채팅 목록` → selects a match → exchanges messages in KakaoTalk-style thread.
+   - `채팅 기록` entity persisted in Firestore via Firebase Functions + Twilio MCP integration.
+
+4. **Return Visit**
+   - Returning user skips survey (already completed) → lands directly on match/chat dashboard.
+   - Can re-take or update survey to refresh preferences.
+
+5. **Ad Exposure** *(monetization)*
+   - Ads surface between match cards and in the chat list idle state.
+   - No payment flow required; ad revenue is the sole monetization model.
